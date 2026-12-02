@@ -16,7 +16,7 @@ from sopra_app import meteo
 from sopra_app.models import discover
 from sopra_app.plots import model_figure
 
-st.set_page_config(page_title="SOPRA", page_icon="🍏", layout="wide")
+st.set_page_config(page_title="SOPRA", page_icon=":material/emoji_nature:", layout="wide")
 
 SWISSTOPO = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg"
 COLOURS = {"other": "#9a9a9a", "sopra": "#257de0", "selected": "#ec4647"}
@@ -83,7 +83,7 @@ _apply_map_click()
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.title("🍏 SOPRA")
+    st.title(":material/emoji_nature: SOPRA")
     st.caption("Pest phenology models for orchards (Agroscope), driven by MeteoSwiss hourly data.")
     year = st.selectbox("Season", list(range(meteo.current_year(), meteo.first_year() - 1, -1)),
                         help="A season is a calendar year: the models start on 1 January.")
