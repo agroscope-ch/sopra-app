@@ -1,5 +1,7 @@
 # sopra-app
 
+[![CC BY-NC-SA 4.0][cc-by-nc-sa-shield]][cc-by-nc-sa]
+
 A small Streamlit app that runs the **SOPRA** orchard-pest phenology models (Agroscope) on hourly **MeteoSwiss** data.
 
 Pick stations on a map or from a list, pick a season and models. The app checks the data and downloads anything missing from MeteoSwiss open data, then shows the development stages over the season as interactive charts. Stations are stacked vertically.
@@ -90,6 +92,18 @@ make push IMAGE=<registry>/sopra-app TAG=0.1.0
 - **Image:** includes the shipped data and needs no credentials.
 - **Runtime:** it runs as a non-root user, exposes port 8501 and has a health check on `/_stcore/health`.
 - **Network:** at runtime it needs outbound HTTPS access to `data.geo.admin.ch` (MeteoSwiss data) and `wmts.geo.admin.ch` (map tiles).
+
+## Licence
+
+This work is licensed under a
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License][cc-by-nc-sa]
+(full text in [LICENSE](LICENSE)).
+
+[![CC BY-NC-SA 4.0][cc-by-nc-sa-image]][cc-by-nc-sa]
+
+[cc-by-nc-sa]: http://creativecommons.org/licenses/by-nc-sa/4.0/
+[cc-by-nc-sa-image]: https://licensebuttons.net/l/by-nc-sa/4.0/88x31.png
+[cc-by-nc-sa-shield]: https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg
 
 ## Credits and licences
 
