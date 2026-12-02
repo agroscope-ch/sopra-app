@@ -107,6 +107,6 @@ This work is licensed under a
 
 ## Credits and licences
 
-- **Models:** SOPRA, Agroscope; original models and program by B. Graf and J. Samietz. Python core from the SOPRA project.
+- **Models:** Original models and codes in Pascal/delphi by B. Graf and J. Samietz (Agroscope). Python core from Matthieu Wilhelm (Agroscope).
 - **Meteorological data:** © MeteoSwiss, open government data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://opendata.meteoswiss.ch>.
 - **Map background:** © swisstopo.
