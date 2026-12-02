@@ -1,0 +1,88 @@
+# mbl.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: mbl
+  name: Rosy apple aphid
+  latin: Dysaphis plantaginea
+  description: 'Overwintering eggs hatch into fundatrix larvae, which become adults. A growing share of
+    the new adults is winged and emigrates (from mid-May to the end of June); the wingless ones stay and
+    reproduce. The model reports the standing eggs and larvae, and running totals of new adults and of
+    their offspring.
+
+    '
+drivers:
+  nonwinged:
+    fn: doy_ramp_complement
+    params:
+      slope: 0.0217
+      intercept: -2.935
+stages:
+- name: egg
+  description: overwintering eggs
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.007133
+      b2: 0.0287
+- name: lar
+  description: fundatrix larvae
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.00764
+      b2: 0.031939
+- name: adu
+  description: wingless adults (life span and reproduction)
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00496
+      b2: 0.045791
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.00076118
+      p: 1.4245217
+      x0: 0.0
+      L: 200
+flows:
+- from: egg
+  to:
+  - lar
+- from: lar
+  to:
+  - adu
+  scale_by: nonwinged
+  quirk: winged_emigrate
+initial:
+  egg: 1.0
+outputs:
+- name: eggs
+  terms:
+    egg: 1
+- name: larv1
+  terms:
+    lar: 1
+- name: adults
+  kind: cumulative_outflow
+  terms:
+    lar: 1
+  quirk: winged_emigrate
+- name: larv2
+  kind: cumulative_outflow
+  terms:
+    adu.eggs: 1
+quirks:
+- id: winged_emigrate
+  description: 'A share 0.0217*day - 2.935 (clamped to 0..1; about 0 on day 135 and 1 on day 181) of the
+    new adults is winged and leaves the orchard: only the rest enters the reproducing adult delay. The
+    output ''adults'' nevertheless counts all new adults, winged ones included.
+
+    '

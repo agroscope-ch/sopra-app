@@ -1,0 +1,136 @@
+# psy.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: psy
+  name: Pear psylla
+  latin: Cacopsylla pyri
+  description: 'Overwintering adults become active as their ovaries ripen (a Weibull function of degree-days
+    above 3.5 C) and lay the first-generation eggs. Eggs and larvae share one juvenile delay of 102 substages,
+    the first 21 of which are the egg stage. The first-generation adults lay the second generation. All
+    stages run on air temperature corrected for the daily maximum.
+
+    '
+drivers:
+  T_psy:
+    fn: diurnal_bump
+    params:
+      slope: 0.012
+      intercept: 0.94
+      factor: 1.16
+sources:
+- name: ovary_ripening
+  description: 'Overwintering adults enter the adult delay as their ovaries ripen: a Weibull CDF 1 - exp(-0.00878
+    * DD^1.331) of degree-days above 3.5 C accumulated from the start.
+
+    '
+  to: adu0
+  fn: weibull_degree_days
+  driver: T_psy
+  params:
+    base: 3.5
+    c: 0.00878
+    p: 1.331
+stages:
+- name: adu0
+  description: overwintering adults (life span and egg laying)
+  driver: T_psy
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00475
+      b2: 0.016625
+  fecundity:
+    fn: weibull_density
+    params:
+      a: 2
+      b: 3.5
+      offset: 0
+- name: juv1
+  description: first-generation juveniles; substages 1-21 are eggs (k_egg = trunc(0.21*102))
+  driver: T_psy
+  k: 102
+  rate:
+    fn: linear
+    params:
+      b1: 0.002
+      b2: 0.007
+- name: adu1
+  description: first-generation adults (life span and egg laying)
+  driver: T_psy
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00185
+      b2: 0.006475
+  fecundity:
+    fn: weibull_density
+    params:
+      a: 2
+      b: 3.5
+      offset: -1
+  quirk: fecundity_index_shift
+- name: juv2
+  description: second-generation juveniles; substages 1-21 are eggs
+  driver: T_psy
+  k: 102
+  rate:
+    fn: linear
+    params:
+      b1: 0.002
+      b2: 0.007
+flows:
+- from: adu0.eggs
+  to:
+  - juv1
+- from: juv1
+  to:
+  - adu1
+- from: adu1.eggs
+  to:
+  - juv2
+outputs:
+- name: adults0
+  terms:
+    adu0: 1
+- name: eggs1
+  terms:
+    juv1[1:21]: 1
+- name: larvae1
+  terms:
+    juv1: 1
+    juv1[1:21]: -1
+- name: adults1
+  terms:
+    adu1: 1
+- name: eggs2
+  terms:
+    juv2[1:21]: 1
+- name: larvae2
+  terms:
+    juv2: 1
+    juv2[1:21]: -1
+- name: egglay0
+  kind: cumulative_outflow
+  terms:
+    adu0.eggs: 1
+- name: egglay1
+  kind: cumulative_outflow
+  terms:
+    adu1.eggs: 1
+- name: larvemerg1
+  kind: cumulative_outflow
+  terms:
+    juv1[1:21]: 1
+- name: larvemerg2
+  kind: cumulative_outflow
+  terms:
+    juv2[1:21]: 1
+quirks:
+- id: fecundity_index_shift
+  description: 'The egg-laying weights are a Weibull density over the substage index, evaluated at x =
+    i for the overwintering adults but at x = i - 1 for the first-generation adults.
+
+    '

@@ -1,0 +1,290 @@
+# pul.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: pul
+  name: European red mite
+  latin: Panonychus ulmi
+  description: 'Winter eggs (sunny and shaded trunk sides, each sex) hatch into juveniles, which pass
+    a near-instantaneous "pupal" delay (JUMP OVER) into the overwintering-generation adults; females lay
+    the first summer generation (eggs, juveniles, a second JUMP-OVER delay, adults), whose females lay
+    the second summer generation (eggs, juveniles). adults2cum counts the juveniles of the second generation
+    leaving their delay.
+
+    '
+drivers:
+  T_trunk:
+    fn: trunk_temperature
+    params:
+      coef: 0.02279
+parameters:
+  egg0:
+    description: winter-egg development (ACW 2008-2009)
+    k: 30
+    rate:
+      fn: linear
+      params:
+        b1: 0.0044309
+        b2: 0.0261809
+  lar0:
+    description: juvenile development (Zahner & Baumgaertner)
+    k: 50
+    rate:
+      fn: linear
+      params:
+        b1: 0.011416
+        b2: 0.110731
+  pup:
+    description: '"JUMP OVER" pseudo-stage (k=2, rate 10*T/24)'
+    k: 2
+    rate:
+      fn: linear
+      params:
+        b1: 10.0
+        b2: 0.0
+  adu:
+    description: overwintering-generation adult life span (Zahner & Baumgaertner)
+    k: 10
+    rate:
+      fn: linear
+      params:
+        b1: 0.005435
+        b2: 0.043478
+stages:
+- name: egg0_w_S
+  uses: egg0
+  driver: T_trunk
+  description: female winter eggs, south trunk side
+- name: egg0_w_N
+  uses: egg0
+  driver: T_air
+  description: female winter eggs, north trunk side
+- name: egg0_m_S
+  uses: egg0
+  driver: T_trunk
+  description: male winter eggs, south
+- name: egg0_m_N
+  uses: egg0
+  driver: T_air
+  description: male winter eggs, north
+- name: lar0_w
+  uses: lar0
+  driver: T_trunk
+  description: juveniles from winter eggs, females (; trunk temp, )
+- name: lar0_m
+  uses: lar0
+  driver: T_trunk
+  description: juveniles from winter eggs, males
+- name: pup_w
+  uses: pup
+  driver: T_trunk
+  description: JUMP OVER pseudo-stage, females
+- name: pup_m
+  uses: pup
+  driver: T_trunk
+  description: JUMP OVER pseudo-stage, males
+- name: adu_w
+  quirk: adult_parameters
+  description: overwintering-generation females (life span and egg laying, )
+  uses: adu
+  driver: T_air
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0065536
+      p: 1.17167412
+      x0: 15.8
+      L: 300
+- name: adu_m
+  uses: adu
+  driver: T_air
+  description: overwintering-generation males
+- name: egg1
+  description: first summer generation eggs (ACW 2011, )
+  driver: T_trunk
+  k: 34
+  rate:
+    fn: linear
+    params:
+      b1: 0.004376
+      b2: 0.025487
+- name: lar1
+  description: first summer generation juveniles
+  driver: T_trunk
+  k: 50
+  rate:
+    fn: linear
+    params:
+      b1: 0.011416
+      b2: 0.110731
+- name: pup1
+  description: JUMP OVER pseudo-stage, first summer generation
+  driver: T_trunk
+  k: 2
+  rate:
+    fn: linear
+    params:
+      b1: 10.0
+      b2: 0.0
+- name: adu1_w
+  quirk: adult_parameters
+  description: first summer generation females; Aorana parameters, quirk adult_parameters
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00449
+      b2: 0.02335
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0065536
+      p: 1.17167412
+      x0: 15.8
+      L: 300
+- name: adu1_m
+  quirk: adult_parameters
+  description: first summer generation males; Aorana parameters
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00493
+      b2: 0.03457
+- name: egg2
+  description: second summer generation eggs
+  driver: T_trunk
+  k: 34
+  rate:
+    fn: linear
+    params:
+      b1: 0.004376
+      b2: 0.025487
+- name: lar2
+  description: second summer generation juveniles
+  driver: T_trunk
+  k: 50
+  rate:
+    fn: linear
+    params:
+      b1: 0.011416
+      b2: 0.110731
+flows:
+- from: egg0_w_S
+  to:
+  - lar0_w
+- from: egg0_w_N
+  to:
+  - lar0_w
+- from: egg0_m_S
+  to:
+  - lar0_m
+- from: egg0_m_N
+  to:
+  - lar0_m
+- from: lar0_w
+  to:
+  - pup_w
+  quirk: jump_over_stage
+- from: lar0_m
+  to:
+  - pup_m
+  quirk: jump_over_stage
+- from: pup_w
+  to:
+  - adu_w
+- from: pup_m
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg1
+- from: egg1
+  to:
+  - lar1
+- from: lar1
+  to:
+  - pup1
+  when:
+    doy_max: 300
+  quirk: lar1_after_day_300
+- from: pup1
+  to:
+  - adu1_w
+  - adu1_m
+  mode: copy
+  quirk: pupae_to_both_sexes
+- from: adu1_w.eggs
+  to:
+  - egg2
+- from: egg2
+  to:
+  - lar2
+initial:
+  egg0_w_S: 0.12
+  egg0_w_N: 0.88
+  egg0_m_S: 0.12
+  egg0_m_N: 0.88
+outputs:
+- name: eggshib_w
+  terms:
+    egg0_w_S: 1
+    egg0_w_N: 1
+- name: larvae0_w
+  terms:
+    lar0_w: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: eggs1
+  terms:
+    egg1: 1
+- name: larvae1
+  terms:
+    lar1: 1
+- name: adults1
+  terms:
+    adu1_w: 0.5
+    adu1_m: 0.5
+  quirk: pupae_to_both_sexes
+- name: eggs2
+  terms:
+    egg2: 1
+- name: larvae2
+  terms:
+    lar2: 1
+- name: adults2cum
+  kind: cumulative_outflow
+  terms:
+    lar1:
+      weight: 1
+      when:
+        doy_min: 301
+    lar2: 1
+  quirk: lar1_after_day_300
+quirks:
+- id: jump_over_stage
+  description: 'A "pupal" delay inherited from the Aorana template is kept but made almost instantaneous
+    (k=2, b1=10, b2=0, comment "JUMP OVER"), both after the winter-egg juveniles (pup_w/pup_m) and in
+    the first summer generation (pup1). It still costs a few hours of delay and stops at T_trunk <= 0.
+
+    '
+- id: pupae_to_both_sexes
+  description: 'The whole outflow of the summer "pupae" enters both the female and the male adult delays
+    (each receives 100 %); the output adults1 averages them, 0.5*w + 0.5*m.
+
+    '
+- id: adult_parameters
+  description: 'Overwintering adults use Zahner & Baumgaertner''s life-span rate (b1=0.005435, b2=0.043478,
+    identical for both sexes), the summer adults the unattributed Aorana values (females 0.00449/0.02335,
+    males 0.00493/0.03457).
+
+    '
+- id: lar1_after_day_300
+  description: 'First-generation juveniles develop further only up to day 300 (comment still says "before
+    July 25"). After day 300 their outflow leaves the model, and Pascal adds it to adults2cum, although
+    these are juveniles of the first generation, not adults.
+
+    '

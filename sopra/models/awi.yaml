@@ -1,0 +1,236 @@
+# awi.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: awi
+  name: Codling moth
+  latin: Cydia pomonella
+  description: 'Overwintering pupae (sunny and shaded trunk sides, each sex) give the first flight; females
+    lay the first-generation eggs, whose larvae pupate (until 25 July, day 206) into the summer flight;
+    summer females lay the second-generation eggs. From day 207 on, larvae leaving either generation enter
+    diapause.
+
+    '
+drivers:
+  T_trunk:
+    fn: trunk_temperature
+    params:
+      coef: 0.02279
+parameters:
+  pup_w:
+    description: post-diapause development of female pupae
+    k: 20
+    rate:
+      fn: linear
+      params:
+        b1: 0.002341
+        b2: 0.02266
+  pup_m:
+    description: post-diapause development of male pupae
+    k: 20
+    rate:
+      fn: linear
+      params:
+        b1: 0.002399
+        b2: 0.024022
+stages:
+- name: pup_w_S
+  uses: pup_w
+  driver: T_trunk
+  description: female pupae, south (sunny) trunk side
+- name: pup_w_N
+  uses: pup_w
+  driver: T_air
+  description: female pupae, north (shaded) trunk side
+- name: pup_m_S
+  uses: pup_m
+  driver: T_trunk
+  description: male pupae, south trunk side
+- name: pup_m_N
+  uses: pup_m
+  driver: T_air
+  description: male pupae, north trunk side
+- name: adu_w
+  description: overwintering-generation females (life span and egg laying)
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.005015
+      b2: 0.05489
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0030371
+      p: 1.249532
+      x0: 20.0
+      L: 400
+- name: adu_m
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.004942
+      b2: 0.04735
+- name: egg1
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.012699
+      b2: 0.136821
+- name: lar1
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.002845
+      b2: 0.028863
+- name: pup1
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.006016
+      b2: 0.052784
+- name: adu1_w
+  description: summer-generation females
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.005015
+      b2: 0.05489
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0003323
+      p: 1.726131
+      x0: 20.0
+      L: 400
+- name: adu1_m
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.004942
+      b2: 0.04735
+- name: egg2
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.012699
+      b2: 0.136821
+- name: lar2
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.002845
+      b2: 0.028863
+flows:
+- from: pup_w_S
+  to:
+  - adu_w
+- from: pup_w_N
+  to:
+  - adu_w
+- from: pup_m_S
+  to:
+  - adu_m
+- from: pup_m_N
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg1
+- from: egg1
+  to:
+  - lar1
+- from: lar1
+  to:
+  - pup1
+  when:
+    doy_max: 206
+- from: pup1
+  to:
+  - adu1_w
+  - adu1_m
+  mode: copy
+  quirk: pupae_to_both_sexes
+- from: adu1_w.eggs
+  to:
+  - egg2
+- from: egg2
+  to:
+  - lar2
+initial:
+  pup_w_S: 0.5
+  pup_w_N: 0.5
+  pup_m_S: 0.5
+  pup_m_N: 0.5
+outputs:
+- name: pupae_w
+  terms:
+    pup_w_S: 1
+    pup_w_N: 1
+- name: pupae_m
+  terms:
+    pup_m_S: 1
+    pup_m_N: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: adults_m
+  terms:
+    adu_m: 1
+- name: eggs1
+  terms:
+    egg1: 1
+- name: larvae1
+  terms:
+    lar1: 1
+- name: pupae1
+  terms:
+    pup1: 1
+- name: adults1
+  terms:
+    adu1_w: 0.5
+    adu1_m: 0.5
+  quirk: pupae_to_both_sexes
+- name: eggs2
+  terms:
+    egg2: 1
+- name: larvae2
+  terms:
+    lar2: 1
+- name: diap
+  kind: cumulative_outflow
+  terms:
+    lar1: 1
+    lar2: 1
+  when:
+    doy_min: 207
+  quirk: lar2_lost_before_cutoff
+quirks:
+- id: pupae_to_both_sexes
+  description: 'The whole outflow of the summer pupae enters both the female and the male adult delays
+    (each receives 100 %); the output adults1 averages them, 0.5*w + 0.5*m. (open question 1)
+
+    '
+- id: lar2_lost_before_cutoff
+  description: 'Diapause counts the outflow of lar1 and lar2 only from day 207 on. Unlike gfu there is
+    no gap for lar1 (pupation up to day 206, diapause from day 207), but second-generation larvae completing
+    development on or before day 206 leave the model uncounted.
+
+    '

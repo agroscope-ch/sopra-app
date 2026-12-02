@@ -1,0 +1,11 @@
+[runner]
+magicEnabled = false
+
+[theme]
+primaryColor = "#2f7d32"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true

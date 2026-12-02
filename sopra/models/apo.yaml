@@ -1,0 +1,139 @@
+# apo.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: apo
+  name: Apple blossom weevil
+  latin: Anthonomus pomorum
+  description: 'The stage names follow the Pascal code, which was adapted from the cherry fruit fly model,
+    but their meaning differs: "pup" are the hibernating adults (post-diapause development, driven by
+    air temperature), "adu" the spring-active adults, whose females lay eggs; eggs and larvae (juvenile
+    development) follow, and the larvae leaving the larval stage become aestivo-hibernating adults, counted
+    cumulatively in diap. One generation per year.
+
+    '
+stages:
+- name: pup_w
+  description: post-diapause development of hibernating female adults
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.0065
+      b2: 0.0092
+- name: pup_m
+  description: post-diapause development of hibernating male adults
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.0072
+      b2: 0.0111
+- name: adu_w
+  description: spring-active female adults (life span and egg laying)
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00422
+      b2: 0.007755
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0001
+      p: 3.0
+      x0: 20.0
+      L: 200
+  quirk: negative_fecundity
+- name: adu_m
+  description: spring-active male adults (life span)
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00422
+      b2: 0.007755
+- name: egg
+  driver: T_air
+  k: 60
+  rate:
+    fn: linear
+    params:
+      b1: 0.023007285
+      b2: 0.0984822
+- name: lar
+  description: juvenile development (larvae and pupae in the bud)
+  driver: T_air
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.00502562
+      b2: 0.0409158
+  quirk: larval_parameters_from_cherry_fly
+flows:
+- from: pup_w
+  to:
+  - adu_w
+- from: pup_m
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg
+  gate: first_positive
+  quirk: oviposition_gate_drops_negative_eggs
+- from: egg
+  to:
+  - lar
+initial:
+  pup_w: 1.0
+  pup_m: 1.0
+outputs:
+- name: pupae_w
+  terms:
+    pup_w: 1
+- name: pupae_m
+  terms:
+    pup_m: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: adults_m
+  terms:
+    adu_m: 1
+- name: eggs
+  terms:
+    egg: 1
+- name: larvae
+  terms:
+    lar: 1
+- name: diap
+  kind: cumulative_outflow
+  terms:
+    lar: 1
+quirks:
+- id: negative_fecundity
+  description: 'The Weibull fecundity curve has offset x0 = 20 but the physiological age of the first
+    evaluated substage is only (2-1)*200/20 = 10, so power(-10, 3) = -1000 and G_2 = 1 - exp(0.1) = -0.105:
+    females leaving substage 1 lay a negative number of eggs (compensated by +0.105 for those leaving
+    substage 2; the weights still sum to 1).
+
+    '
+- id: larval_parameters_from_cherry_fly
+  description: 'The larval rate parameters (b1 = 0.00502562, b2 = 0.0409158) and their comment ("egg development")
+    are identical to the cherry fruit fly''s; the code was apparently copied from the original code (also
+    the warnings , which name the smaller fruit tortrix).
+
+    '
+- id: oviposition_gate_drops_negative_eggs
+  description: 'Because of negative_fecundity, the first hours of egg laying give a negative egg total
+    (cumfec < 0). The egg delay only runs once cumfec > 0 has occurred (oviposition flag); until then
+    vin_egg is computed but never injected, so the negative eggs are lost (about -4e-4 to -7e-4 egg-units
+    per season, ~0.05 %). Reproduced by `gate: first_positive` on the egg flow.
+
+    '

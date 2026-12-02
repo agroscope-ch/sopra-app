@@ -1,0 +1,111 @@
+# cfl.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: cfl
+  name: Cherry fruit fly
+  latin: Rhagoletis cerasi
+  description: 'Overwintering pupae in the soil (one pool per sex, driven by soil temperature) give the
+    single flight; females lay eggs, whose larvae develop in the fruit. Larvae leaving the larval stage
+    drop to the soil and enter diapause, counted cumulatively. One generation per year.
+
+    '
+stages:
+- name: pup_w
+  description: post-diapause development of female pupae, in the soil
+  driver: T_soil
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.0026038
+      b2: 0.017764
+- name: pup_m
+  description: post-diapause development of male pupae, in the soil
+  driver: T_soil
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.002535
+      b2: 0.017317
+- name: adu_w
+  description: female life span and egg laying
+  driver: T_air
+  k: 5
+  rate:
+    fn: linear
+    params:
+      b1: 0.0036179
+      b2: 0.03045345
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 2.432467e-07
+      p: 2.6117753351
+      x0: 0.0
+      L: 580
+- name: adu_m
+  description: male life span
+  driver: T_air
+  k: 5
+  rate:
+    fn: linear
+    params:
+      b1: 0.0036179
+      b2: 0.03045345
+- name: egg
+  driver: T_air
+  k: 60
+  rate:
+    fn: linear
+    params:
+      b1: 0.013007285
+      b2: 0.0984822
+- name: lar
+  driver: T_air
+  k: 90
+  rate:
+    fn: linear
+    params:
+      b1: 0.00502562
+      b2: 0.0409158
+flows:
+- from: pup_w
+  to:
+  - adu_w
+- from: pup_m
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg
+- from: egg
+  to:
+  - lar
+initial:
+  pup_w: 1.0
+  pup_m: 1.0
+outputs:
+- name: pupae_w
+  terms:
+    pup_w: 1
+- name: pupae_m
+  terms:
+    pup_m: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: adults_m
+  terms:
+    adu_m: 1
+- name: eggs
+  terms:
+    egg: 1
+- name: larvae
+  terms:
+    lar: 1
+- name: diap
+  kind: cumulative_outflow
+  terms:
+    lar: 1

@@ -1,0 +1,141 @@
+# kfw.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: kfw
+  name: Smaller fruit tortrix
+  latin: Grapholita lobarzewskii
+  description: 'One generation. Overwintering pupae (sunny and shaded trunk sides, each sex) give the
+    flight; females lay eggs, whose larvae all enter diapause (diap is the cumulative outflow of the larval
+    stage).
+
+    '
+drivers:
+  T_trin:
+    fn: trunk_temperature
+    params:
+      coef: 0.0146
+parameters:
+  pup_w:
+    description: post-diapause development of female pupae
+    k: 30
+    rate:
+      fn: linear
+      params:
+        b1: 0.002918
+        b2: 0.027934
+  pup_m:
+    description: post-diapause development of male pupae
+    k: 30
+    rate:
+      fn: linear
+      params:
+        b1: 0.003157
+        b2: 0.031001
+stages:
+- name: pup_w_S
+  uses: pup_w
+  driver: T_trin
+  description: female pupae, south (sunny) trunk side
+- name: pup_w_N
+  uses: pup_w
+  driver: T_air
+  description: female pupae, north (shaded) trunk side
+- name: pup_m_S
+  uses: pup_m
+  driver: T_trin
+  description: male pupae, south trunk side
+- name: pup_m_N
+  uses: pup_m
+  driver: T_air
+  description: male pupae, north trunk side
+- name: adu_w
+  description: female adults (life span and egg laying)
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00396
+      b2: 0.032911
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0003323
+      p: 1.726131
+      x0: 20.0
+      L: 300
+- name: adu_m
+  description: male adults (life span)
+  driver: T_air
+  k: 10
+  rate:
+    fn: linear
+    params:
+      b1: 0.00222
+      b2: 0.007755
+- name: egg
+  driver: T_air
+  k: 50
+  rate:
+    fn: linear
+    params:
+      b1: 0.010897
+      b2: 0.10452
+- name: lar
+  driver: T_air
+  k: 50
+  rate:
+    fn: linear
+    params:
+      b1: 0.002796
+      b2: 0.02182
+flows:
+- from: pup_w_S
+  to:
+  - adu_w
+- from: pup_w_N
+  to:
+  - adu_w
+- from: pup_m_S
+  to:
+  - adu_m
+- from: pup_m_N
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg
+- from: egg
+  to:
+  - lar
+initial:
+  pup_w_S: 0.5
+  pup_w_N: 0.5
+  pup_m_S: 0.5
+  pup_m_N: 0.5
+outputs:
+- name: pupae_w
+  terms:
+    pup_w_S: 1
+    pup_w_N: 1
+- name: pupae_m
+  terms:
+    pup_m_S: 1
+    pup_m_N: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: adults_m
+  terms:
+    adu_m: 1
+- name: eggs
+  terms:
+    egg: 1
+- name: larvae
+  terms:
+    lar: 1
+- name: diap
+  kind: cumulative_outflow
+  terms:
+    lar: 1

@@ -1,0 +1,297 @@
+# aor.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: aor
+  name: Summer fruit tortrix
+  latin: Adoxophyes orana
+  description: 'Hibernating larvae (sunny and shaded trunk sides, each sex) finish their post-diapause
+    development up to L4, then develop to pupae and give the first flight; females lay the first-generation
+    eggs, whose larvae pupate (until day 300) into the summer flight; summer females lay the second-generation
+    eggs. Second-generation larvae, and first-generation larvae after day 250, are counted as entering
+    diapause.
+
+    '
+drivers:
+  T_trunk:
+    fn: trunk_temperature
+    params:
+      coef: 0.02279
+parameters:
+  larh_w:
+    description: post-diapause development of hibernating female larvae, until L4
+    k: 20
+    rate:
+      fn: linear
+      params:
+        b1: 0.005439
+        b2: 0.03295
+  larh_m:
+    description: post-diapause development of hibernating male larvae, until L4
+    k: 20
+    rate:
+      fn: linear
+      params:
+        b1: 0.00639
+        b2: 0.03761
+stages:
+- name: larh_w_S
+  uses: larh_w
+  driver: T_trunk
+  description: hibernating female larvae, south (sunny) trunk side
+- name: larh_w_N
+  uses: larh_w
+  driver: T_air
+  description: hibernating female larvae, north (shaded) trunk side
+- name: larh_m_S
+  uses: larh_m
+  driver: T_trunk
+  description: hibernating male larvae, south trunk side
+- name: larh_m_N
+  uses: larh_m
+  driver: T_air
+  description: hibernating male larvae, north trunk side
+- name: lar0_w
+  description: female larvae from L4 to pupation
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.00564
+      b2: 0.04338
+- name: lar0_m
+  description: male larvae from L4 to pupation
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.00599
+      b2: 0.04532
+- name: pup_w
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.01123
+      b2: 0.11419
+- name: pup_m
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.010344
+      b2: 0.10344
+- name: adu_w
+  description: overwintering-generation females (life span and egg laying)
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00449
+      b2: 0.02335
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0065536
+      p: 1.17167412
+      x0: 15.8
+      L: 400
+- name: adu_m
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00493
+      b2: 0.03457
+- name: egg1
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.01071
+      b2: 0.10548
+- name: lar1
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.00215
+      b2: 0.01479
+- name: pup1
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.01078
+      b2: 0.10963
+- name: adu1_w
+  description: summer-generation females
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00449
+      b2: 0.02335
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0065536
+      p: 1.17167412
+      x0: 15.8
+      L: 400
+- name: adu1_m
+  driver: T_air
+  k: 20
+  rate:
+    fn: linear
+    params:
+      b1: 0.00493
+      b2: 0.03457
+- name: egg2
+  driver: T_trunk
+  k: 30
+  rate:
+    fn: linear
+    params:
+      b1: 0.01071
+      b2: 0.10548
+- name: lar2
+  driver: T_trunk
+  k: 60
+  rate:
+    fn: linear
+    params:
+      b1: 0.00717
+      b2: 0.04613
+flows:
+- from: larh_w_S
+  to:
+  - lar0_w
+- from: larh_w_N
+  to:
+  - lar0_w
+- from: larh_m_S
+  to:
+  - lar0_m
+- from: larh_m_N
+  to:
+  - lar0_m
+- from: lar0_w
+  to:
+  - pup_w
+- from: lar0_m
+  to:
+  - pup_m
+- from: pup_w
+  to:
+  - adu_w
+- from: pup_m
+  to:
+  - adu_m
+- from: adu_w.eggs
+  to:
+  - egg1
+- from: egg1
+  to:
+  - lar1
+- from: lar1
+  to:
+  - pup1
+  when:
+    doy_max: 300
+  quirk: diapause_overlap
+- from: pup1
+  to:
+  - adu1_w
+  - adu1_m
+  mode: copy
+  quirk: pupae_to_both_sexes
+- from: adu1_w.eggs
+  to:
+  - egg2
+- from: egg2
+  to:
+  - lar2
+initial:
+  larh_w_S: 0.0
+  larh_w_N: 1.0
+  larh_m_S: 0.0
+  larh_m_N: 1.0
+outputs:
+- name: larvaehib_m
+  terms:
+    larh_m_S: 1
+    larh_m_N: 1
+- name: larvae0_m
+  terms:
+    lar0_m: 1
+- name: pupae_w
+  terms:
+    pup_w: 1
+- name: pupae_m
+  terms:
+    pup_m: 1
+- name: adults_w
+  terms:
+    adu_w: 1
+- name: adults_m
+  terms:
+    adu_m: 1
+- name: eggs1
+  terms:
+    egg1: 1
+- name: larvae1
+  terms:
+    lar1: 1
+- name: pupae1
+  terms:
+    pup1: 1
+- name: adults1
+  terms:
+    adu1_w: 0.5
+    adu1_m: 0.5
+  quirk: pupae_to_both_sexes
+- name: eggs2
+  terms:
+    egg2: 1
+- name: larvae2
+  terms:
+    lar2: 1
+- name: diap
+  kind: cumulative_outflow
+  terms:
+    lar1:
+      weight: 1
+      when:
+        doy_min: 251
+    lar2: 1
+  quirk: diapause_overlap
+quirks:
+- id: initial_north_only
+  description: 'All hibernating larvae start on the north (shaded, air-temperature) trunk side: the factors
+    are 0.0 (south) and 1.0 (north) per sex, although the comment says 50 % / 50 %. The south delays stay
+    empty all season.
+
+    '
+- id: pupae_to_both_sexes
+  description: 'The whole outflow of the summer pupae enters both the female and the male adult delays
+    (each receives 100 %); the output adults1 averages them, 0.5*w + 0.5*m. (open question 1)
+
+    '
+- id: diapause_overlap
+  description: 'First-generation larvae pupate up to day 300 (comment: "before July 25"), but their outflow
+    is also counted in diapause from day 251 on, so lar1 outflow on days 251-300 is counted twice (in
+    pup1 and in diap). lar2 outflow is counted in diap on every day. Larvae leaving lar1 after day 300
+    only go to diap.
+
+    '

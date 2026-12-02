@@ -1,0 +1,79 @@
+# asw.yaml: SOPRA model spec, vendored from SOPRA a34de81d34 by scripts/sync_core.py.
+# Comments and legacy code references removed; edit the spec in the SOPRA repository.
+spec_version: 1
+model:
+  code: asw
+  name: Apple sawfly
+  latin: Hoplocampa testudinea
+  description: 'Overwintering cocoons in the soil (post-diapause development, driven by soil temperature
+    with a slope that grows with the day of year) give the single flight; adults lay eggs, and the larvae
+    hatching from them are counted cumulatively. One generation per year.
+
+    '
+stages:
+- name: pup
+  description: post-diapause development of the cocoons, in the soil
+  driver: T_soil
+  k: 50
+  rate:
+    fn: linear_doy_slope
+    params:
+      s0: 353.254
+      s1: -3.254
+      floor: 208.0
+      b2: 0.021793
+  quirk: doy_dependent_pupal_slope
+- name: adu
+  description: adult life span and egg laying (sexes not separated)
+  driver: T_air
+  k: 11
+  rate:
+    fn: linear
+    params:
+      b1: 0.0113
+      b2: 0.0672
+  fecundity:
+    fn: weibull_cdf
+    params:
+      c: 0.0007086
+      p: 1.886
+      x0: 0.0
+      L: 90
+- name: egg
+  driver: T_air
+  k: 50
+  rate:
+    fn: linear
+    params:
+      b1: 0.011767
+      b2: 0.081309
+flows:
+- from: pup
+  to:
+  - adu
+- from: adu.eggs
+  to:
+  - egg
+initial:
+  pup: 1.0
+outputs:
+- name: pupae
+  terms:
+    pup: 1
+- name: adults
+  terms:
+    adu: 1
+- name: eggs
+  terms:
+    egg: 1
+- name: larvae
+  kind: cumulative_outflow
+  terms:
+    egg: 1
+quirks:
+- id: doy_dependent_pupal_slope
+  description: 'The slope of the pupal development rate is not a constant but a function of the day of
+    year, b1 = 1 / max(353.254 - 3.254*doy, 208): the required degree-hours shrink linearly until day
+    44 and stay constant afterwards. This mimics the end of diapause (comment "Effect of Diapause", ).
+
+    '
