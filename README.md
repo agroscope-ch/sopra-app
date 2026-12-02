@@ -84,7 +84,7 @@ python scripts/prefetch.py --stations BER --years 2015-2019
 ## Deploy with Docker
 
 ```bash
-make build                    # docker build -t sopra-app:latest .
+make build                    # docker build -t sopra-app:latest . (passes the host CA bundle if present)
 make run                      # http://localhost:8501, downloads kept in the volume sopra-app-cache
 make push IMAGE=<registry>/sopra-app TAG=0.1.0
 ```
@@ -92,6 +92,10 @@ make push IMAGE=<registry>/sopra-app TAG=0.1.0
 - **Image:** includes the shipped data and needs no credentials.
 - **Runtime:** it runs as a non-root user, exposes port 8501 and has a health check on `/_stcore/health`.
 - **Network:** at runtime it needs outbound HTTPS access to `data.geo.admin.ch` (MeteoSwiss data) and `wmts.geo.admin.ch` (map tiles).
+- **Behind the Agroscope proxy:**
+  - **Build:** the proxy re-signs HTTPS traffic, so `make build` passes `/etc/ssl/certs/ca-certificates.crt` to `pip` as a build secret. Use `CA_BUNDLE=...` for another file.
+  - **Runtime:** `data.geo.admin.ch` is public and must go through the proxy, but the site-wide `NO_PROXY=.admin.ch` sends it direct, where downloads time out. `make run` and `make prefetch` therefore set a short `NO_PROXY` (`localhost,127.0.0.1`, adjustable with `NO_PROXY_RUN=...`). When running outside `make`, set it yourself:
+    `NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 streamlit run app.py`
 
 ## Licence
 

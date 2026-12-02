@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # SOPRA app — Streamlit. Build: make build   Run: make run   (see README, "Deploy with Docker")
 FROM python:3.12-slim
 
@@ -8,7 +9,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# Optional CA bundle for networks that intercept TLS (e.g. corporate proxy):
+#   docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt .
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -s /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; \
+    pip install -r requirements.txt
 
 COPY .streamlit .streamlit
 COPY sopra sopra
