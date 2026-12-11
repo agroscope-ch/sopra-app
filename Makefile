@@ -18,7 +18,7 @@ build:            ## build the image
 	docker build $(CA_SECRET) -t $(IMAGE):$(TAG) .
 
 run:              ## run on http://localhost:$(PORT); downloads persist in the volume sopra-app-cache
-	docker run --rm -p $(PORT):8501 -e NO_PROXY=$(NO_PROXY_RUN) -e no_proxy=$(NO_PROXY_RUN) -v sopra-app-cache:/app/cache $(IMAGE):$(TAG)
+	docker run --rm -p $(PORT):3838 -e NO_PROXY=$(NO_PROXY_RUN) -e no_proxy=$(NO_PROXY_RUN) -v sopra-app-cache:/app/cache $(IMAGE):$(TAG)
 
 push:             ## push to a registry (log in first)
 	docker push $(IMAGE):$(TAG)

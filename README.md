@@ -85,12 +85,13 @@ python scripts/prefetch.py --stations BER --years 2015-2019
 
 ```bash
 make build                    # docker build -t sopra-app:latest . (passes the host CA bundle if present)
-make run                      # http://localhost:8501, downloads kept in the volume sopra-app-cache
+make run                      # http://localhost:8501 (container port 3838), downloads kept in the volume sopra-app-cache
 make push IMAGE=<registry>/sopra-app TAG=0.1.0
 ```
 
 - **Image:** includes the shipped data and needs no credentials.
-- **Runtime:** it runs as a non-root user, exposes port 8501 and has a health check on `/_stcore/health`.
+- **Runtime:** it runs as a non-root user, listens on port 3838 (as the Agroscope app template) and has a health check on `/_stcore/health`. `make run` maps it to `localhost:8501` (`PORT=...` to change).
+- **GitLab CI:** `.gitlab-ci.yml` follows the Agroscope template (`general/app-name`). A push to `main` builds and pushes `:latest`, a push to `develop` builds `:devel`, to `$CI_APP_REPO` (or the project's GitLab registry when unset). In CI, the Agroscope CA certificates are installed from the `CACERTS_SSH_PRIVATE_KEY` secret; the Python version is the `PYTHON_VERSION` variable.
 - **Network:** at runtime it needs outbound HTTPS access to `data.geo.admin.ch` (MeteoSwiss data) and `wmts.geo.admin.ch` (map tiles).
 - **Behind the Agroscope proxy:**
   - **Build:** the proxy re-signs HTTPS traffic, so `make build` passes `/etc/ssl/certs/ca-certificates.crt` to `pip` as a build secret. Use `CA_BUNDLE=...` for another file.

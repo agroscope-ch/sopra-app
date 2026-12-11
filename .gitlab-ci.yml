@@ -1,0 +1,75 @@
+.docker-login: &docker-login
+  - |
+    if [[ -n "$CI_APP_REPO" ]]; then
+      REGISTRY=$(echo $CI_APP_REPO | cut -d / -f 1)
+      export REGISTRY
+      echo $REGISTRY_PASSWORD | docker login -u $REGISTRY_USER \
+        --password-stdin $REGISTRY
+    else
+      echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER \
+        --password-stdin $CI_REGISTRY
+    fi
+  - |
+    if [[ -n "$DOCKER_HUB_USER" && -n "$DOCKER_HUB_PASSWORD" ]]; then
+      echo $DOCKER_HUB_PASSWORD | docker login -u $DOCKER_HUB_USER \
+        --password-stdin
+    fi
+  - export CI_APP_REPO=${CI_APP_REPO:-$CI_REGISTRY_IMAGE}
+
+.build:
+  image: quay.io/bedata/docker:dind
+  stage: build
+  services:
+    - name: quay.io/bedata/docker:dind
+      alias: docker
+  variables:
+    PYTHON_VERSION: "3.12"
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: "/certs"
+    BUILDX_NO_DEFAULT_ATTESTATIONS: "true"
+    FTP_PROXY: "$FTP_PROXY"
+    HTTP_PROXY: "$HTTP_PROXY"
+    HTTPS_PROXY: "$HTTPS_PROXY"
+    NO_PROXY: "$NO_PROXY"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: recursive
+  before_script:
+    - *docker-login
+
+build:devel:
+  extends: .build
+  script:
+    - >
+      docker build
+      --build-arg PYTHON_VERSION
+      --build-arg IMAGE_SOURCE=$CI_PROJECT_URL
+      --build-arg FTP_PROXY
+      --build-arg HTTP_PROXY
+      --build-arg HTTPS_PROXY
+      --build-arg NO_PROXY
+      ${CI_ENVIRONMENT_LOCATION_AGROSCOPE:+--secret}
+      ${CI_ENVIRONMENT_LOCATION_AGROSCOPE:+id=CACERTS_SSH_PRIVATE_KEY}
+      -t $CI_APP_REPO:devel
+      .
+    - docker push $CI_APP_REPO:devel
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+build:latest:
+  extends: .build
+  script:
+    - >
+      docker build
+      --build-arg PYTHON_VERSION
+      --build-arg IMAGE_SOURCE=$CI_PROJECT_URL
+      --build-arg FTP_PROXY
+      --build-arg HTTP_PROXY
+      --build-arg HTTPS_PROXY
+      --build-arg NO_PROXY
+      ${CI_ENVIRONMENT_LOCATION_AGROSCOPE:+--secret}
+      ${CI_ENVIRONMENT_LOCATION_AGROSCOPE:+id=CACERTS_SSH_PRIVATE_KEY}
+      -t $CI_APP_REPO:latest
+      .
+    - docker push $CI_APP_REPO:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

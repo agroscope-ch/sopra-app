@@ -6,3 +6,7 @@ tests
 .pytest_cache
 *.md
 !sopra/VENDORED.md
+.gitlab-ci.yml
+.hadolint.yml
+.editorconfig
+Makefile
