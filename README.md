@@ -92,6 +92,7 @@ make push IMAGE=<registry>/sopra-app TAG=0.1.0
 - **Image:** based on `glcr.b-data.ch/python/ver` (not Docker Hub, to avoid its pull rate limit); includes the shipped data and needs no credentials.
 - **Runtime:** it runs as a non-root user, listens on port 3838 (as the Agroscope app template) and has a health check on `/_stcore/health`. `make run` maps it to `localhost:3838` (`PORT=...` to change).
 - **Deployment:** served at `https://apps.agroscope.info`; the container allows that origin (`--server.corsAllowedOrigins`). localhost is always allowed.
+- **Branches:** work on `develop`; merging into `main` redeploys the app. See [git_workflow.md](git_workflow.md).
 - **GitLab CI:** `.gitlab-ci.yml` follows the Agroscope template (`general/app-name`). A push to `main` builds and pushes `:latest`, a push to `develop` builds `:devel`, to `$CI_APP_REPO` (or the project's GitLab registry when unset). In CI, the Agroscope CA certificates are installed from the `CACERTS_SSH_PRIVATE_KEY` secret; the Python version is the `PYTHON_VERSION` variable.
 - **Network:** at runtime it needs outbound HTTPS access to `data.geo.admin.ch` (MeteoSwiss data) and `wmts.geo.admin.ch` (map tiles).
 - **Behind the Agroscope proxy:**
