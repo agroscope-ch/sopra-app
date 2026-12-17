@@ -84,17 +84,19 @@ python scripts/prefetch.py --stations BER --years 2015-2019
 ## Deploy with Docker
 
 ```bash
-make build                    # docker build -t sopra-app:latest . (passes the host CA bundle if present)
-make run                      # http://localhost:8501 (container port 3838), downloads kept in the volume sopra-app-cache
+make build                    # docker build -t sopra-app:latest .
+make run                      # http://localhost:3838, downloads kept in the volume sopra-app-cache
 make push IMAGE=<registry>/sopra-app TAG=0.1.0
 ```
 
-- **Image:** includes the shipped data and needs no credentials.
-- **Runtime:** it runs as a non-root user, listens on port 3838 (as the Agroscope app template) and has a health check on `/_stcore/health`. `make run` maps it to `localhost:8501` (`PORT=...` to change).
+- **Image:** based on `glcr.b-data.ch/python/ver` (not Docker Hub, to avoid its pull rate limit); includes the shipped data and needs no credentials.
+- **Runtime:** it runs as a non-root user, listens on port 3838 (as the Agroscope app template) and has a health check on `/_stcore/health`. `make run` maps it to `localhost:3838` (`PORT=...` to change).
+- **Deployment:** served at `https://apps.agroscope.info`; the container allows that origin (`--server.corsAllowedOrigins`). localhost is always allowed.
+- **Branches:** work on `develop`; merging into `main` redeploys the app. See [git_workflow.md](git_workflow.md).
 - **GitLab CI:** `.gitlab-ci.yml` follows the Agroscope template (`general/app-name`). A push to `main` builds and pushes `:latest`, a push to `develop` builds `:devel`, to `$CI_APP_REPO` (or the project's GitLab registry when unset). In CI, the Agroscope CA certificates are installed from the `CACERTS_SSH_PRIVATE_KEY` secret; the Python version is the `PYTHON_VERSION` variable.
 - **Network:** at runtime it needs outbound HTTPS access to `data.geo.admin.ch` (MeteoSwiss data) and `wmts.geo.admin.ch` (map tiles).
 - **Behind the Agroscope proxy:**
-  - **Build:** the proxy re-signs HTTPS traffic, so `make build` passes `/etc/ssl/certs/ca-certificates.crt` to `pip` as a build secret. Use `CA_BUNDLE=...` for another file.
+  - **Build:** the proxy re-signs HTTPS traffic. The CI build installs the Agroscope CA certificates (see above); a local `make build` gets no extra CA bundle and may fail at `pip install` on that network. Build through the CI instead.
   - **Runtime:** `data.geo.admin.ch` is public and must go through the proxy, but the site-wide `NO_PROXY=.admin.ch` sends it direct, where downloads time out. `make run` and `make prefetch` therefore set a short `NO_PROXY` (`localhost,127.0.0.1`, adjustable with `NO_PROXY_RUN=...`). When running outside `make`, set it yourself:
     `NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 streamlit run app.py`
 

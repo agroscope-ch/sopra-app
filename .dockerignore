@@ -1,12 +1,39 @@
-.git
-.venv
-cache
-tests
-**/__pycache__
-.pytest_cache
-*.md
-!sopra/VENDORED.md
-.gitlab-ci.yml
-.hadolint.yml
-.editorconfig
-Makefile
+# Dev Container
+/.devcontainer
+
+# Docker
+/.dockerignore
+/*docker-compose.yml
+/*Dockerfile
+
+# EditorConfig
+/.editorconfig
+
+# Git
+/.git*
+
+# GitLab
+/.gitlab
+
+# hadolint
+/.hadolint.yml
+
+# Python
+/.venv/
+/**/__pycache__/
+/**/*.pyc
+/.pytest_cache/
+
+# VS Code
+/.vscode
+
+# Claude Code
+/.claude
+
+# Not needed at runtime (sopra/VENDORED.md is kept: /*.md matches the root only)
+/cache/
+/docs/
+/scripts/
+/tests/
+/Makefile
+/*.md

@@ -4,12 +4,13 @@
 # Local build: make build   Local run: make run   (see README, "Deploy with Docker")
 ARG PYTHON_VERSION=3.12
 
-FROM python:${PYTHON_VERSION}-slim
+# b-data images (not Docker Hub, to avoid its pull rate limit)
+FROM glcr.b-data.ch/python/ver:${PYTHON_VERSION}
 
 ARG IMAGE_LICENSE="CC-BY-NC-SA-4.0"
 ARG IMAGE_SOURCE="https://gitlab.agsad.admin.ch/f80821784/sopra-app"
 ARG IMAGE_VENDOR="Agroscope"
-ARG IMAGE_AUTHORS="Agroscope"
+ARG IMAGE_AUTHORS="Matthieu Wilhelm <matthieu.wilhelm@agroscope.admin.ch>, Olivier Benz <olivier.benz@b-data.ch>"
 
 LABEL org.opencontainers.image.licenses="$IMAGE_LICENSE" \
       org.opencontainers.image.source="$IMAGE_SOURCE" \
@@ -49,22 +50,19 @@ RUN --mount=type=secret,id=CACERTS_SSH_PRIVATE_KEY \
     rm -rf /var/lib/apt/lists/*; \
   fi
 
-# pip and requests use certifi by default; point them at the system bundle so the
-# certificates installed above are honoured (it still holds the public CAs).
+# requests uses certifi by default; point it at the system bundle so the certificates
+# installed above are honoured at runtime (it still holds the public CAs).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_CERT=/etc/ssl/certs/ca-certificates.crt \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     SOPRA_APP_CACHE=/app/cache
 
 WORKDIR /app
 COPY requirements.txt .
-# Optional CA bundle for local builds behind a TLS-intercepting proxy (make build):
-#   docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt .
-RUN --mount=type=secret,id=ca,required=false \
-    if [ -s /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; \
-    pip install -r requirements.txt
+
+RUN export PIP_BREAK_SYSTEM_PACKAGES=1 \
+  && pip install -r requirements.txt
 
 COPY .streamlit .streamlit
 COPY sopra sopra
@@ -77,6 +75,13 @@ RUN useradd --create-home --uid 1000 sopra && mkdir -p /app/cache && chown sopra
 USER sopra
 VOLUME ["/app/cache"]
 EXPOSE 3838
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:3838/_stcore/health')"
-CMD ["streamlit", "run", "app.py", "--server.port=3838", "--server.address=0.0.0.0"]
+
+# Proxies are bypassed explicitly: a proxy set in the environment (HTTP_PROXY without
+# NO_PROXY=localhost) must not intercept this local request.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import sys, urllib.request as u; sys.exit(u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:3838/_stcore/health', timeout=4).read() != b'ok')" || exit 1
+
+# localhost, 127.0.0.1 and 0.0.0.0 are always allowed by Streamlit.
+CMD ["streamlit", "run", "app.py", \
+     "--server.address=0.0.0.0", "--server.port=3838", "--server.headless=true", \
+     "--server.corsAllowedOrigins=https://apps.agroscope.info"]
