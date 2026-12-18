@@ -23,6 +23,7 @@ ARG FTP_PROXY
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
+ARG CORS_ALLOWED_ORIGINS
 
 ARG DEPS="git openssh-client"
 
@@ -52,7 +53,8 @@ RUN --mount=type=secret,id=CACERTS_SSH_PRIVATE_KEY \
 
 # requests uses certifi by default; point it at the system bundle so the certificates
 # installed above are honoured at runtime (it still holds the public CAs).
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
@@ -82,6 +84,8 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD python -c "import sys, urllib.request as u; sys.exit(u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:3838/_stcore/health', timeout=4).read() != b'ok')" || exit 1
 
 # localhost, 127.0.0.1 and 0.0.0.0 are always allowed by Streamlit.
-CMD ["streamlit", "run", "app.py", \
-     "--server.address=0.0.0.0", "--server.port=3838", "--server.headless=true", \
-     "--server.corsAllowedOrigins=https://apps.agroscope.info"]
+CMD streamlit run app.py \
+  --server.address=0.0.0.0 \
+  --server.port=3838 \
+  --server.headless=true \
+  --server.corsAllowedOrigins=${CORS_ALLOWED_ORIGINS}
