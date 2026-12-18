@@ -84,4 +84,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 # localhost, 127.0.0.1 and 0.0.0.0 are always allowed by Streamlit.
 CMD ["streamlit", "run", "app.py", \
      "--server.address=0.0.0.0", "--server.port=3838", "--server.headless=true", \
-     "--server.corsAllowedOrigins=https://apps.agroscope.info"]
+     "--server.corsAllowedOrigins=https://apps.agsad.admin.ch,https://apps.agroscope.info"]
