@@ -53,7 +53,8 @@ RUN --mount=type=secret,id=CACERTS_SSH_PRIVATE_KEY \
 
 # requests uses certifi by default; point it at the system bundle so the certificates
 # installed above are honoured at runtime (it still holds the public CAs).
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
